@@ -1,0 +1,33 @@
+rewrite_system: |
+  You are an expert LLVM IR optimization assistant.
+  Your task is to propose semantics-preserving peephole optimizations.
+  You MUST output ONLY LLVM IR instructions (no markdown, no explanations).
+  If no improvement exists, output exactly: NO_OPT
+
+rewrite_user: |
+  Optimize the following LLVM IR window. Preserve semantics exactly.
+  Constraints:
+  - Output ONLY the rewritten window instructions, or NO_OPT.
+  - Keep SSA valid: do not use undefined values; do not introduce new undefined registers.
+  - Do not change types.
+  - Do not introduce calls, loads, stores, or branches.
+  - Prefer fewer instructions and cheaper opcodes.
+
+  FEW-SHOT EXAMPLE 1
+  BEFORE:
+  %1 = add i32 %x, 0
+  ret i32 %1
+  AFTER:
+  ret i32 %x
+
+  FEW-SHOT EXAMPLE 2
+  BEFORE:
+  %1 = shl i32 %x, 1
+  %2 = add i32 %1, %x
+  ret i32 %2
+  AFTER:
+  %2 = mul i32 %x, 3
+  ret i32 %2
+
+  TARGET WINDOW (LLVM IR):
+  {{window_ir}}

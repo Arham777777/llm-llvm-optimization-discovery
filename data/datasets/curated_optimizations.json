@@ -1,0 +1,334 @@
+[
+  {
+    "title": "Remove additive and multiplicative identities",
+    "category": "Redundant arithmetic elimination",
+    "original_ir": [
+      "; Redundant arithmetic elimination",
+      "define i32 @redundant_arithmetic(i32 %x) {",
+      "entry:",
+      "  %a = add i32 %x, 0",
+      "  %b = mul i32 %a, 1",
+      "  ret i32 %b",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Redundant arithmetic elimination",
+      "define i32 @redundant_arithmetic(i32 %x) {",
+      "entry:",
+      "  ret i32 %x",
+      "}"
+    ]
+  },
+  {
+    "title": "Collapse arithmetic double negation",
+    "category": "Double negation collapse",
+    "original_ir": [
+      "; Double negation collapse",
+      "define i32 @double_negation(i32 %x) {",
+      "entry:",
+      "  %neg1 = sub i32 0, %x",
+      "  %neg2 = sub i32 0, %neg1",
+      "  ret i32 %neg2",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Double negation collapse",
+      "define i32 @double_negation(i32 %x) {",
+      "entry:",
+      "  ret i32 %x",
+      "}"
+    ]
+  },
+  {
+    "title": "Replace multiply by power of two with shift",
+    "category": "Strength reduction",
+    "original_ir": [
+      "; Strength reduction",
+      "define i32 @strength_reduce(i32 %x) {",
+      "entry:",
+      "  %r = mul i32 %x, 8",
+      "  ret i32 %r",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Strength reduction",
+      "define i32 @strength_reduce(i32 %x) {",
+      "entry:",
+      "  %r = shl i32 %x, 3",
+      "  ret i32 %r",
+      "}"
+    ]
+  },
+  {
+    "title": "Use low-bit test for oddness",
+    "category": "Even/odd range optimization",
+    "original_ir": [
+      "; Even/odd range optimization",
+      "define i1 @is_odd(i32 %x) {",
+      "entry:",
+      "  %rem = urem i32 %x, 2",
+      "  %odd = icmp eq i32 %rem, 1",
+      "  ret i1 %odd",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Even/odd range optimization",
+      "define i1 @is_odd(i32 %x) {",
+      "entry:",
+      "  %bit = and i32 %x, 1",
+      "  %odd = icmp ne i32 %bit, 0",
+      "  ret i1 %odd",
+      "}"
+    ]
+  },
+  {
+    "title": "Convert diamond branch to select",
+    "category": "Branch to select optimization",
+    "original_ir": [
+      "; Branch to select optimization",
+      "define i32 @branch_to_select(i1 %cond, i32 %a, i32 %b) {",
+      "entry:",
+      "  br i1 %cond, label %then, label %else",
+      "then:",
+      "  br label %merge",
+      "else:",
+      "  br label %merge",
+      "merge:",
+      "  %v = phi i32 [ %a, %then ], [ %b, %else ]",
+      "  ret i32 %v",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Branch to select optimization",
+      "define i32 @branch_to_select(i1 %cond, i32 %a, i32 %b) {",
+      "entry:",
+      "  %v = select i1 %cond, i32 %a, i32 %b",
+      "  ret i32 %v",
+      "}"
+    ]
+  },
+  {
+    "title": "Recognize signed clamp as smax/smin",
+    "category": "Clamp pattern to smax/smin intrinsic",
+    "original_ir": [
+      "; Clamp pattern to smax/smin intrinsic",
+      "define i32 @clamp_i32(i32 %x) {",
+      "entry:",
+      "  %lt = icmp slt i32 %x, 0",
+      "  %lo = select i1 %lt, i32 0, i32 %x",
+      "  %gt = icmp sgt i32 %lo, 100",
+      "  %hi = select i1 %gt, i32 100, i32 %lo",
+      "  ret i32 %hi",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Clamp pattern to smax/smin intrinsic",
+      "declare i32 @llvm.smax.i32(i32, i32)",
+      "declare i32 @llvm.smin.i32(i32, i32)",
+      "",
+      "define i32 @clamp_i32(i32 %x) {",
+      "entry:",
+      "  %lo = call i32 @llvm.smax.i32(i32 %x, i32 0)",
+      "  %hi = call i32 @llvm.smin.i32(i32 %lo, i32 100)",
+      "  ret i32 %hi",
+      "}"
+    ]
+  },
+  {
+    "title": "Remove unused arithmetic",
+    "category": "Dead code elimination",
+    "original_ir": [
+      "; Dead code elimination",
+      "define i32 @dead_code(i32 %x) {",
+      "entry:",
+      "  %dead = mul i32 %x, 42",
+      "  %live = add i32 %x, 1",
+      "  ret i32 %live",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Dead code elimination",
+      "define i32 @dead_code(i32 %x) {",
+      "entry:",
+      "  %live = add i32 %x, 1",
+      "  ret i32 %live",
+      "}"
+    ]
+  },
+  {
+    "title": "Fold chained constants",
+    "category": "Constant folding chain",
+    "original_ir": [
+      "; Constant folding chain",
+      "define i32 @constant_chain() {",
+      "entry:",
+      "  %a = add i32 40, 2",
+      "  %b = mul i32 %a, 2",
+      "  %c = sub i32 %b, 4",
+      "  ret i32 %c",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Constant folding chain",
+      "define i32 @constant_chain() {",
+      "entry:",
+      "  ret i32 80",
+      "}"
+    ]
+  },
+  {
+    "title": "Promote trivial stack slot to SSA",
+    "category": "mem2reg style stack optimization",
+    "original_ir": [
+      "; mem2reg style stack optimization",
+      "define i32 @mem2reg_style(i32 %x) {",
+      "entry:",
+      "  %slot = alloca i32, align 4",
+      "  store i32 %x, ptr %slot, align 4",
+      "  %v = load i32, ptr %slot, align 4",
+      "  %r = add i32 %v, 1",
+      "  ret i32 %r",
+      "}"
+    ],
+    "optimized_ir": [
+      "; mem2reg style stack optimization",
+      "define i32 @mem2reg_style(i32 %x) {",
+      "entry:",
+      "  %r = add i32 %x, 1",
+      "  ret i32 %r",
+      "}"
+    ]
+  },
+  {
+    "title": "Eliminate duplicate compare and boolean and",
+    "category": "Redundant compare elimination",
+    "original_ir": [
+      "; Redundant compare elimination",
+      "define i1 @redundant_compare(i32 %x) {",
+      "entry:",
+      "  %cmp1 = icmp eq i32 %x, 0",
+      "  %cmp2 = icmp eq i32 %x, 0",
+      "  %both = and i1 %cmp1, %cmp2",
+      "  ret i1 %both",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Redundant compare elimination",
+      "define i1 @redundant_compare(i32 %x) {",
+      "entry:",
+      "  %cmp = icmp eq i32 %x, 0",
+      "  ret i1 %cmp",
+      "}"
+    ]
+  },
+  {
+    "title": "Merge nested masks",
+    "category": "Bitmask simplification",
+    "original_ir": [
+      "; Bitmask simplification",
+      "define i32 @bitmask_simplify(i32 %x) {",
+      "entry:",
+      "  %a = and i32 %x, 255",
+      "  %b = and i32 %a, 15",
+      "  ret i32 %b",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Bitmask simplification",
+      "define i32 @bitmask_simplify(i32 %x) {",
+      "entry:",
+      "  %b = and i32 %x, 15",
+      "  ret i32 %b",
+      "}"
+    ]
+  },
+  {
+    "title": "Cancel shifts after range masking",
+    "category": "Shift cancellation optimization",
+    "original_ir": [
+      "; Shift cancellation optimization",
+      "define i32 @shift_cancel(i32 %x) {",
+      "entry:",
+      "  %m = and i32 %x, 536870911",
+      "  %s = shl i32 %m, 3",
+      "  %r = lshr i32 %s, 3",
+      "  ret i32 %r",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Shift cancellation optimization",
+      "define i32 @shift_cancel(i32 %x) {",
+      "entry:",
+      "  %m = and i32 %x, 536870911",
+      "  ret i32 %m",
+      "}"
+    ]
+  },
+  {
+    "title": "Reuse identical add expression",
+    "category": "Common subexpression elimination",
+    "original_ir": [
+      "; Common subexpression elimination",
+      "define i32 @common_subexpr(i32 %x, i32 %y) {",
+      "entry:",
+      "  %a = add i32 %x, %y",
+      "  %b = add i32 %x, %y",
+      "  %r = mul i32 %a, %b",
+      "  ret i32 %r",
+      "}"
+    ],
+    "optimized_ir": [
+      "; Common subexpression elimination",
+      "define i32 @common_subexpr(i32 %x, i32 %y) {",
+      "entry:",
+      "  %a = add i32 %x, %y",
+      "  %r = mul i32 %a, %a",
+      "  ret i32 %r",
+      "}"
+    ]
+  },
+  {
+    "title": "Collapse PHI with identical incoming values",
+    "category": "PHI simplification",
+    "original_ir": [
+      "; PHI simplification",
+      "define i32 @phi_simplify(i1 %cond, i32 %x) {",
+      "entry:",
+      "  br i1 %cond, label %left, label %right",
+      "left:",
+      "  br label %merge",
+      "right:",
+      "  br label %merge",
+      "merge:",
+      "  %p = phi i32 [ %x, %left ], [ %x, %right ]",
+      "  ret i32 %p",
+      "}"
+    ],
+    "optimized_ir": [
+      "; PHI simplification",
+      "define i32 @phi_simplify(i1 %cond, i32 %x) {",
+      "entry:",
+      "  ret i32 %x",
+      "}"
+    ]
+  },
+  {
+    "title": "Use LLVM UB semantics for x / x",
+    "category": "UB-sensitive unsafe optimization example",
+    "original_ir": [
+      "; UB-sensitive unsafe optimization example",
+      "define i32 @ub_sensitive_div(i32 %x) {",
+      "entry:",
+      "  %q = sdiv i32 %x, %x",
+      "  ret i32 %q",
+      "}"
+    ],
+    "optimized_ir": [
+      "; UB-sensitive unsafe optimization example",
+      "define i32 @ub_sensitive_div(i32 %x) {",
+      "entry:",
+      "  ret i32 1",
+      "}"
+    ]
+  }
+]

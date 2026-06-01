@@ -1,0 +1,57 @@
+project:
+  name: "LLM-Guided Discovery of Missed Peephole Optimizations in LLVM IR"
+  data_dir: "data"
+  db_path: "data/results/experiments.sqlite"
+  jsonl_log_path: "data/results/trace.jsonl"
+  seed: 1337
+
+tools:
+  clang: "${CLANG_PATH:clang}"
+  opt: "${OPT_PATH:opt}"
+  llvm_as: "${LLVM_AS_PATH:llvm-as}"
+  llvm_dis: "${LLVM_DIS_PATH:llvm-dis}"
+  lli: "${LLI_PATH:lli}"
+  alive2: "${ALIVE2_PATH:alive-tv}"
+
+ir:
+  clang_flags:
+    - "-S"
+    - "-emit-llvm"
+    - "-O0"
+    - "-Xclang"
+    - "-disable-O0-optnone"
+  opt_O3_flags:
+    - "-O3"
+  window:
+    min_instructions: 3
+    max_instructions: 8
+    default_instructions: 6
+    opcode_allowlist: []   # empty = allow all
+    opcode_denylist: ["phi", "call"]  # start conservative
+    dedupe: true
+    canonicalize: true
+
+llm:
+  provider: "ollama"   # openai | ollama
+  model: "llama3.1:8b"
+  temperature: 0.2
+  top_k: 5
+  max_tokens: 512
+  timeout_s: 60
+
+validation:
+  llvm_verify: true
+  llvm_assemble: true
+  llvm_run_with_lli: false
+  alive2_equivalence: false
+  alive2_timeout_s: 60
+
+optimization:
+  baseline_opt_level: "O3"
+  require_strict_improvement: true
+  evaluate_non_missed_windows_for_demo: true
+
+benchmarking:
+  dataset_dir: "data/benchmark_programs"
+  results_dir: "data/results"
+  max_files: 0  # 0 = no limit
